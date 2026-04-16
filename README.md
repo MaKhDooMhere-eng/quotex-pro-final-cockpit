@@ -4,7 +4,7 @@
 
 A sleek, neon-styled, fully functional trading journal built with pure HTML, CSS & JavaScript.
 
-![Cockpit Preview](https://via.placeholder.com/800x450/0a1120/0cf?text=QUOTEX+FINAL+COCKPIT)
+
 
 ---
 
