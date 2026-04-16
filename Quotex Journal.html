@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>NEON QUOTEX · PRO TRADER COCKPIT</title>
+  <!-- Fonts & Chart.js -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: radial-gradient(circle at 30% 20%, #0a1120, #020308);
+      min-height: 100vh;
+      padding: 24px 18px;
+      font-family: 'Inter', sans-serif;
+      color: #e3ecff;
+      display: flex;
+      justify-content: center;
+    }
+    .cockpit {
+      max-width: 1400px;
+      width: 100%;
+      background: rgba(6, 16, 30, 0.65);
+      backdrop-filter: blur(18px) saturate(180%);
+      border: 1px solid #0cf4;
+      box-shadow: 0 20px 50px #000c, 0 0 40px #0cf3, inset 0 0 15px #0cf1;
+      border-radius: 48px;
+      padding: 28px 24px;
+    }
+    h1, h2, h3 { font-family: 'Poppins', sans-serif; }
+    .neon-text {
+      background: linear-gradient(135deg, #aaf0ff, #b87aff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 20px #0cf;
+    }
+    .header-flex {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 20px;
+    }
+    .badge { background: #0f1f33; border: 1px solid #0cf; border-radius: 40px; padding: 6px 20px; box-shadow: 0 0 12px #0cf; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 24px; }
+    .glass-panel {
+      background: #071524b3; backdrop-filter: blur(8px); border: 1px solid #2dd4bf40;
+      border-radius: 28px; padding: 18px 20px; box-shadow: 0 8px 20px #00000060, 0 0 20px #0cf2;
+    }
+    .balance-editor { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .neon-input {
+      background: #0b1622; border: 1.5px solid #2e5f8e; border-radius: 20px; padding: 10px 14px;
+      color: #f0f6ff; box-shadow: inset 0 2px 8px #000, 0 0 8px #0cf3;
+    }
+    .neon-input:focus { border-color: #0cf; outline: none; }
+    .glow-btn {
+      background: #0f283f; border: 1.5px solid #0cf; color: #d6f0ff; padding: 10px 20px;
+      border-radius: 40px; font-weight: 700; box-shadow: 0 0 15px #0cf6; cursor: pointer;
+      text-transform: uppercase; letter-spacing: 0.5px; transition: 0.15s;
+    }
+    .glow-btn:hover { background: #1c4a6e; box-shadow: 0 0 30px cyan; }
+    .profit { color: #6effb0; text-shadow: 0 0 10px #0f0; }
+    .loss { color: #ff9e9e; text-shadow: 0 0 10px red; }
+    .table-container { overflow-x: auto; border-radius: 24px; border: 1px solid #0cf3; margin: 20px 0; }
+    table { width: 100%; border-collapse: collapse; min-width: 900px; }
+    th { background: #0e1b2bb3; padding: 14px 8px; color: #b6e2ff; border-bottom: 2px solid #0cf; }
+    td { padding: 12px 8px; border-bottom: 1px solid #2e4b6e; }
+    .badge-win { background: #0f834520; border:1px solid #6effb0; border-radius:30px; padding:4px 12px; color:#6effb0; }
+    .badge-loss { background: #b52b2b20; border:1px solid #ff7b7b; border-radius:30px; padding:4px 12px; color:#ffa6a6; }
+    .tabs { display: flex; gap: 8px; margin: 20px 0 10px; flex-wrap: wrap; }
+    .tab { background: #0e1f33; border:1px solid #0cf6; border-radius:40px; padding:8px 20px; cursor:pointer; }
+    .tab.active { background: #0cf3; color:#000; font-weight:700; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .checklist { display: flex; gap: 15px; flex-wrap: wrap; margin: 10px 0; }
+    .warning-overlay { background: #ff000020; border:1px solid red; border-radius:20px; padding:10px; margin:10px 0; }
+  </style>
+</head>
+<body>
+<div class="cockpit">
+  <!-- HEADER with manual balance & target -->
+  <div class="header-flex">
+    <h1 class="neon-text" style="font-size:2.5rem;">⚡ QUOTEX PRO · NEON</h1>
+    <div style="display:flex; gap:20px;">
+      <div class="balance-editor">
+        <label>💰 Balance $</label>
+        <input type="number" id="manualBalance" class="neon-input" style="width:130px;" step="0.01" value="100.00">
+        <button class="glow-btn" id="updateBalanceBtn" style="padding:6px 16px;">Set</button>
+      </div>
+      <div class="balance-editor">
+        <label>🎯 Daily Target %</label>
+        <input type="number" id="dailyTargetPercent" class="neon-input" style="width:90px;" min="0" max="100" step="0.5" value="8.0">
+        <span style="color:#b0e0ff;">%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="grid-3">
+    <div class="glass-panel">
+      <div class="balance-label">CURRENT BALANCE</div>
+      <div class="balance-number" id="balanceDisplay" style="font-size:3rem;">$100.00</div>
+      <div>🎯 Target: <span id="targetAmountDisplay">$8.00</span></div>
+      <div class="progress-bar-bg" style="height:10px; background:#1e293b; margin-top:10px;"><div id="goalProgressBar" style="height:10px; width:0%; background:linear-gradient(90deg,#0cf,#b96eff);"></div></div>
+    </div>
+    <div class="glass-panel">
+      <div>📊 TODAY P/L <span id="todayPnL" class="profit" style="font-size:2rem;">$0.00</span></div>
+      <div>📈 % <span id="todayPercent">0.00%</span>  |  🏆 Win Rate <span id="winRateDisplay">—</span></div>
+      <div>🔄 Streak: ✅<span id="winStreak">0</span>  ❌<span id="lossStreak">0</span></div>
+      <div>📉 Max DD: <span id="maxDrawdown">$0.00</span></div>
+    </div>
+    <div class="glass-panel">
+      <div>🧮 POSITION CALCULATOR</div>
+      <div>Risk % <input id="riskPercent" type="number" class="neon-input" style="width:80px;" value="1.5" step="0.1"> %</div>
+      <div>💵 Suggested trade: <strong id="suggestedSize">$1.50</strong> (max 2%: <span id="maxSize">$2.00</span>)</div>
+      <div id="riskWarning" style="color:#ffb347;"></div>
+    </div>
+  </div>
+
+  <!-- POSITION SIZE & PRE-TRADE CHECKLIST -->
+  <div class="glass-panel" style="margin-bottom:16px;">
+    <div style="display:flex; gap:20px; flex-wrap:wrap;">
+      <div style="flex:1;">
+        <div class="balance-label">✅ PRE-TRADE CHECKLIST</div>
+        <div class="checklist">
+          <label><input type="checkbox" id="checkTrend"> Trend aligned</label>
+          <label><input type="checkbox" id="checkNews"> No news (30m)</label>
+          <label><input type="checkbox" id="checkSignal"> Clear signal</label>
+          <label><input type="checkbox" id="checkEmotion"> Emotion: 
+            <select id="emotionSelect" class="neon-input" style="padding:4px;">
+              <option>Calm</option><option>Anxious</option><option>Revenge</option><option>Confident</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div><span class="balance-label">📌 SESSION</span>
+        <select id="sessionSelect" class="neon-input">
+          <option>Asian</option><option>London</option><option>NY</option><option>Other</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD TRADE FORM -->
+  <div class="glass-panel">
+    <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;">
+      <div><label>Date</label><input type="date" id="tradeDate" class="neon-input"></div>
+      <div><label>Time</label><input type="time" id="tradeTime" class="neon-input"></div>
+      <div><label>Asset</label><input id="tradeAsset" class="neon-input" value="EUR/USD" list="assets"></div>
+      <datalist id="assets"><option>EUR/USD</option><option>GBP/USD</option><option>BTC/USD</option></datalist>
+      <div><label>Amount $</label><input id="tradeAmount" class="neon-input" type="number" step="0.01" value="1.00"></div>
+      <div class="winloss-toggle"><label><input type="radio" name="result" value="win" checked> 🟢WIN</label><label><input type="radio" name="result" value="loss"> 🔴LOSS</label></div>
+      <div><label>Payout%</label><input id="payoutPercent" class="neon-input" value="80" step="5"></div>
+      <div><label>Note</label><input id="tradeNote" class="neon-input" placeholder="note"></div>
+      <button class="glow-btn" id="addTradeBtn">➕ ADD</button>
+    </div>
+  </div>
+
+  <!-- TILT WARNING -->
+  <div id="tiltWarning" class="warning-overlay" style="display:none;">⚠️ TILT DETECTED: 5% daily loss or 3 consecutive losses. Consider stopping.</div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <div class="tab active" data-tab="trades">📋 Trades</div>
+    <div class="tab" data-tab="analytics">📊 Analytics</div>
+    <div class="tab" data-tab="equity">📈 Equity Curve</div>
+    <div class="tab" data-tab="breakdown">🔍 Session/Asset</div>
+    <div class="tab" data-tab="summary">📅 Weekly/Monthly</div>
+  </div>
+
+  <!-- TAB CONTENT: TRADES -->
+  <div id="trades" class="tab-content active">
+    <div style="display:flex; gap:8px; margin:10px 0;">
+      <input id="filterAsset" placeholder="Filter asset" class="neon-input" style="width:140px;">
+      <input type="date" id="filterDate" class="neon-input">
+      <button id="clearFilterBtn" class="glow-btn" style="padding:6px 16px;">Clear</button>
+      <button id="exportBtn" class="glow-btn" style="margin-left:auto;">📤 CSV</button>
+      <button id="importBtn" class="glow-btn">📥 Import</button>
+      <input type="file" id="importFile" accept=".json" style="display:none;">
+    </div>
+    <div class="table-container">
+      <table><thead><tr><th>Date</th><th>Time</th><th>Asset</th><th>Amount</th><th>Result</th><th>P/L</th><th>Session</th><th>Emotion</th><th>Checklist</th><th></th></tr></thead>
+        <tbody id="tradeBody"></tbody>
+      </table>
+    </div>
+    <div style="display:flex; gap:10px; margin-top:8px;">
+      <button id="resetTodayBtn" class="glow-btn">🗑️ Clear Today</button>
+      <button id="fullResetBtn" class="glow-btn">⟲ Full Reset</button>
+      <span id="summaryMessage" style="margin-left:auto;"></span>
+    </div>
+  </div>
+
+  <!-- ANALYTICS TAB -->
+  <div id="analytics" class="tab-content">
+    <div class="grid-3" style="margin-top:16px;">
+      <div class="glass-panel"><span class="balance-label">Profit Factor</span><div id="profitFactor" style="font-size:2rem;">—</div></div>
+      <div class="glass-panel"><span class="balance-label">Expectancy</span><div id="expectancy" style="font-size:2rem;">—</div></div>
+      <div class="glass-panel"><span class="balance-label">Largest Win/Loss</span><div>🏆 <span id="largestWin">$0</span> / 💔 <span id="largestLoss">$0</span></div></div>
+    </div>
+    <div class="glass-panel"><span class="balance-label">Risk/Reward Avg</span> <span id="avgRR">—</span>  |  Sharpe (approx) <span id="sharpe">—</span></div>
+  </div>
+
+  <!-- EQUITY CURVE -->
+  <div id="equity" class="tab-content">
+    <div class="glass-panel" style="height:250px;"><canvas id="equityChart"></canvas></div>
+  </div>
+
+  <!-- BREAKDOWN -->
+  <div id="breakdown" class="tab-content">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+      <div class="glass-panel"><h3>📊 By Session</h3><div id="sessionStats"></div></div>
+      <div class="glass-panel"><h3>💱 By Asset</h3><div id="assetStats"></div></div>
+    </div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div id="summary" class="tab-content">
+    <div class="glass-panel">
+      <select id="summaryPeriod" class="neon-input"><option value="week">This Week</option><option value="month">This Month</option></select>
+      <div id="summaryDisplay" style="margin-top:16px;"></div>
+    </div>
+  </div>
+
+  <div class="footer-note" style="margin-top:16px;">🔮 All data saved locally · Notifications available · Manual balance & target</div>
+</div>
+
+<script>
+  (() => {
+    // ---------- STORAGE & STATE ----------
+    const STORAGE_KEY = 'pro_neon_journal';
+    let trades = [];
+    let currentBalance = 100.0;
+    let dailyTargetPercent = 8.0;
+    
+    // DOM elements
+    const balanceDisplay = document.getElementById('balanceDisplay');
+    const todayPnL = document.getElementById('todayPnL');
+    const todayPercent = document.getElementById('todayPercent');
+    const winRateDisplay = document.getElementById('winRateDisplay');
+    const winStreakEl = document.getElementById('winStreak');
+    const lossStreakEl = document.getElementById('lossStreak');
+    const maxDrawdownEl = document.getElementById('maxDrawdown');
+    const targetAmountDisplay = document.getElementById('targetAmountDisplay');
+    const goalProgressBar = document.getElementById('goalProgressBar');
+    const suggestedSize = document.getElementById('suggestedSize');
+    const maxSize = document.getElementById('maxSize');
+    const riskWarning = document.getElementById('riskWarning');
+    const tiltWarning = document.getElementById('tiltWarning');
+    const tradeBody = document.getElementById('tradeBody');
+    const summaryMessage = document.getElementById('summaryMessage');
+    
+    const manualBalanceInput = document.getElementById('manualBalance');
+    const dailyTargetInput = document.getElementById('dailyTargetPercent');
+    const riskPercentInput = document.getElementById('riskPercent');
+    const tradeAmountInput = document.getElementById('tradeAmount');
+    
+    // Chart
+    let equityChart;
+    const ctx = document.getElementById('equityChart').getContext('2d');
+    
+    // ---------- UTILS ----------
+    function getTodayStr() { return new Date().toISOString().split('T')[0]; }
+    function computePL(trade) {
+      const amt = parseFloat(trade.amount);
+      return trade.result === 'win' ? amt * (parseFloat(trade.payout)/100) : -amt;
+    }
+    function recalcBalance() {
+      let bal = currentBalance; // start from current manual balance
+      trades.forEach(t => bal += computePL(t));
+      return bal;
+    }
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ trades, currentBalance, dailyTargetPercent }));
+    }
+    function loadData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if(saved) {
+        try {
+          const data = JSON.parse(saved);
+          trades = data.trades || [];
+          currentBalance = data.currentBalance || 100.0;
+          dailyTargetPercent = data.dailyTargetPercent || 8.0;
+        } catch(e){}
+      }
+      manualBalanceInput.value = currentBalance.toFixed(2);
+      dailyTargetInput.value = dailyTargetPercent;
+    }
+    
+    // ---------- CALC STATS ----------
+    function calculateAllStats() {
+      const today = getTodayStr();
+      const todayTrades = trades.filter(t => t.date === today);
+      let todayPL = 0, winsToday = 0;
+      todayTrades.forEach(t => { const pl = computePL(t); todayPL += pl; if(t.result==='win') winsToday++; });
+      
+      let winStreak=0, lossStreak=0, curWin=0, curLoss=0, maxWin=0, maxLoss=0;
+      [...trades].sort((a,b)=> (a.date+a.time).localeCompare(b.date+b.time)).forEach(t => {
+        if(t.result==='win') { curWin++; curLoss=0; if(curWin>maxWin) maxWin=curWin; }
+        else { curLoss++; curWin=0; if(curLoss>maxLoss) maxLoss=curLoss; }
+      });
+      
+      let peak = currentBalance, maxDD = 0, running = currentBalance;
+      trades.forEach(t => { running += computePL(t); if(running>peak) peak=running; let dd=peak-running; if(dd>maxDD) maxDD=dd; });
+      
+      const total = trades.length;
+      const winRate = total ? (trades.filter(t=>t.result==='win').length / total * 100) : 0;
+      
+      // profit factor etc
+      let grossProfit=0, grossLoss=0, winCount=0, lossCount=0, largestWin=0, largestLoss=0;
+      trades.forEach(t => {
+        const pl = computePL(t);
+        if(pl>0) { grossProfit+=pl; winCount++; if(pl>largestWin) largestWin=pl; }
+        else { grossLoss+=Math.abs(pl); lossCount++; if(Math.abs(pl)>largestLoss) largestLoss=Math.abs(pl); }
+      });
+      const profitFactor = grossLoss>0 ? grossProfit/grossLoss : (grossProfit>0 ? Infinity : 0);
+      const avgWin = winCount>0 ? grossProfit/winCount : 0;
+      const avgLoss = lossCount>0 ? grossLoss/lossCount : 0;
+      const expectancy = total>0 ? (winRate/100 * avgWin - (1-winRate/100)*avgLoss) : 0;
+      
+      return { todayPL, todayCount: todayTrades.length, winsToday, winRate, total, winStreak:maxWin, lossStreak:maxLoss, maxDD,
+               profitFactor, expectancy, largestWin, largestLoss, avgWin, avgLoss };
+    }
+    
+    function updatePositionSuggestion() {
+      const riskPct = parseFloat(riskPercentInput.value) || 1.5;
+      const suggested = (currentBalance * riskPct / 100);
+      const max2 = currentBalance * 0.02;
+      suggestedSize.textContent = `$${suggested.toFixed(2)}`;
+      maxSize.textContent = `$${max2.toFixed(2)}`;
+      const entered = parseFloat(tradeAmountInput.value) || 0;
+      riskWarning.textContent = entered > max2 ? '⚠️ EXCEEDS 2% RISK!' : '';
+    }
+    
+    function checkTilt() {
+      const stats = calculateAllStats();
+      const todayLoss = stats.todayPL < -currentBalance*0.05;
+      const consLoss = stats.lossStreak >= 3;
+      tiltWarning.style.display = (todayLoss || consLoss) ? 'block' : 'none';
+    }
+    
+    // ---------- RENDER ----------
+    function renderAll() {
+      const stats = calculateAllStats();
+      const today = getTodayStr();
+      const todayTrades = trades.filter(t => t.date === today);
+      
+      const balanceAfterTrades = recalcBalance();
+      balanceDisplay.textContent = `$${balanceAfterTrades.toFixed(2)}`;
+      
+      const targetAmount = currentBalance * dailyTargetPercent / 100;
+      targetAmountDisplay.textContent = `$${targetAmount.toFixed(2)}`;
+      const progress = Math.min((stats.todayPL / targetAmount)*100, 100);
+      goalProgressBar.style.width = `${Math.max(0, progress)}%`;
+      
+      todayPnL.textContent = `${stats.todayPL>=0?'+':''}$${stats.todayPL.toFixed(2)}`;
+      todayPnL.className = stats.todayPL>=0 ? 'profit' : 'loss';
+      const pctChange = (stats.todayPL / currentBalance) * 100;
+      todayPercent.textContent = `${pctChange>=0?'+':''}${pctChange.toFixed(2)}%`;
+      
+      winRateDisplay.textContent = stats.total ? `${stats.winRate.toFixed(1)}%` : '—';
+      winStreakEl.textContent = stats.winStreak;
+      lossStreakEl.textContent = stats.lossStreak;
+      maxDrawdownEl.textContent = `$${stats.maxDD.toFixed(2)}`;
+      
+      // analytics
+      document.getElementById('profitFactor').textContent = stats.profitFactor === Infinity ? '∞' : stats.profitFactor.toFixed(2);
+      document.getElementById('expectancy').textContent = `$${stats.expectancy.toFixed(2)}`;
+      document.getElementById('largestWin').textContent = `$${stats.largestWin.toFixed(2)}`;
+      document.getElementById('largestLoss').textContent = `$${stats.largestLoss.toFixed(2)}`;
+      document.getElementById('avgRR').textContent = stats.avgLoss>0 ? (stats.avgWin/stats.avgLoss).toFixed(2) : '—';
+      
+      summaryMessage.textContent = todayTrades.length ? `${todayTrades.length} trades · ${stats.todayPL>=0?'▲':'▼'} $${Math.abs(stats.todayPL).toFixed(2)}` : '✨ No trades';
+      
+      updatePositionSuggestion();
+      checkTilt();
+      renderTable();
+      renderBreakdown();
+      updateEquityChart();
+      saveData();
+    }
+    
+    function renderTable() {
+      const filterAsset = document.getElementById('filterAsset').value.toLowerCase();
+      const filterDate = document.getElementById('filterDate').value;
+      let filtered = trades.filter(t => 
+        (!filterAsset || t.asset.toLowerCase().includes(filterAsset)) &&
+        (!filterDate || t.date === filterDate)
+      );
+      filtered.sort((a,b) => (b.date+b.time).localeCompare(a.date+a.time));
+      
+      if(!filtered.length) { tradeBody.innerHTML = '<tr><td colspan="10" style="text-align:center;">No trades</td></tr>'; return; }
+      let html = '';
+      filtered.forEach((t, idx) => {
+        const origIdx = trades.indexOf(t);
+        const pl = computePL(t);
+        const badge = t.result==='win' ? '<span class="badge-win">WIN</span>' : '<span class="badge-loss">LOSS</span>';
+        html += `<tr><td>${t.date}</td><td>${t.time||'--'}</td><td>${t.asset}</td><td>$${parseFloat(t.amount).toFixed(2)}</td>
+          <td>${badge}</td><td style="color:${pl>=0?'#6effb0':'#ffa6a6'};">${pl>=0?'+':'-'}$${Math.abs(pl).toFixed(2)}</td>
+          <td>${t.session||'—'}</td><td>${t.emotion||'—'}</td><td>${t.checklist||''}</td>
+          <td><button class="delete-icon" data-idx="${origIdx}">🗑️</button> <button class="duplicate-btn" data-idx="${origIdx}">📋</button></td></tr>`;
+      });
+      tradeBody.innerHTML = html;
+      document.querySelectorAll('.delete-icon').forEach(b => b.addEventListener('click', e => {
+        const idx = parseInt(b.dataset.idx); trades.splice(idx,1); renderAll();
+      }));
+      document.querySelectorAll('.duplicate-btn').forEach(b => b.addEventListener('click', e => {
+        const idx = parseInt(b.dataset.idx); const copy = {...trades[idx]};
+        copy.date = getTodayStr(); copy.time = new Date().toTimeString().slice(0,5);
+        trades.push(copy); renderAll();
+      }));
+    }
+    
+    function renderBreakdown() {
+      const sessionMap = {}, assetMap = {};
+      trades.forEach(t => {
+        const pl = computePL(t);
+        const s = t.session || 'Unknown';
+        const a = t.asset;
+        if(!sessionMap[s]) sessionMap[s] = {pl:0, count:0, wins:0};
+        sessionMap[s].pl += pl; sessionMap[s].count++; if(t.result==='win') sessionMap[s].wins++;
+        if(!assetMap[a]) assetMap[a] = {pl:0, count:0, wins:0};
+        assetMap[a].pl += pl; assetMap[a].count++; if(t.result==='win') assetMap[a].wins++;
+      });
+      let sessionHtml = '', assetHtml = '';
+      Object.entries(sessionMap).forEach(([k,v]) => sessionHtml += `<div>${k}: ${v.count} trades, P/L $${v.pl.toFixed(2)}, WR ${(v.wins/v.count*100).toFixed(1)}%</div>`);
+      Object.entries(assetMap).forEach(([k,v]) => assetHtml += `<div>${k}: ${v.count} trades, P/L $${v.pl.toFixed(2)}, WR ${(v.wins/v.count*100).toFixed(1)}%</div>`);
+      document.getElementById('sessionStats').innerHTML = sessionHtml || '—';
+      document.getElementById('assetStats').innerHTML = assetHtml || '—';
+    }
+    
+    function updateEquityChart() {
+      const balances = [currentBalance]; let running = currentBalance;
+      trades.forEach(t => { running += computePL(t); balances.push(running); });
+      if(equityChart) equityChart.destroy();
+      equityChart = new Chart(ctx, { type:'line', data:{ labels: balances.map((_,i)=>i), datasets:[{ label:'Balance', data:balances, borderColor:'#0cf', tension:0.1 }] },
+        options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{color:'#ccc'} } } } });
+    }
+    
+    // ---------- ADD TRADE ----------
+    function addTrade() {
+      const date = document.getElementById('tradeDate').value;
+      const time = document.getElementById('tradeTime').value;
+      const asset = document.getElementById('tradeAsset').value.trim();
+      let amount = parseFloat(document.getElementById('tradeAmount').value);
+      if(!asset) return alert('Asset required');
+      if(amount<1) amount=1;
+      const result = document.querySelector('input[name="result"]:checked').value;
+      const payout = parseFloat(document.getElementById('payoutPercent').value)||80;
+      const note = document.getElementById('tradeNote').value;
+      const session = document.getElementById('sessionSelect').value;
+      const emotion = document.getElementById('emotionSelect').value;
+      const checklist = [];
+      if(document.getElementById('checkTrend').checked) checklist.push('Trend');
+      if(document.getElementById('checkNews').checked) checklist.push('NoNews');
+      if(document.getElementById('checkSignal').checked) checklist.push('Signal');
+      
+      const newTrade = { date, time, asset, amount: amount.toFixed(2), result, payout, note, session, emotion, checklist: checklist.join(',') };
+      trades.push(newTrade);
+      renderAll();
+      // reset form partially
+      document.getElementById('tradeAsset').value='EUR/USD'; document.getElementById('tradeAmount').value='1.00';
+      setDefaultDateTime();
+    }
+    
+    function setDefaultDateTime() {
+      const d = new Date();
+      document.getElementById('tradeDate').value = d.toISOString().split('T')[0];
+      document.getElementById('tradeTime').value = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    }
+    
+    // ---------- INIT ----------
+    loadData();
+    setDefaultDateTime();
+    renderAll();
+    
+    // Event listeners
+    document.getElementById('updateBalanceBtn').addEventListener('click', ()=>{
+      currentBalance = parseFloat(manualBalanceInput.value) || 100;
+      dailyTargetPercent = parseFloat(dailyTargetInput.value) || 8;
+      renderAll();
+    });
+    document.getElementById('addTradeBtn').addEventListener('click', addTrade);
+    document.getElementById('resetTodayBtn').addEventListener('click', ()=>{
+      trades = trades.filter(t => t.date !== getTodayStr()); renderAll();
+    });
+    document.getElementById('fullResetBtn').addEventListener('click', ()=>{
+      if(confirm('Reset all data?')) { trades = []; currentBalance = 100; dailyTargetPercent=8; manualBalanceInput.value='100'; dailyTargetInput.value='8'; renderAll(); }
+    });
+    document.getElementById('exportBtn').addEventListener('click', ()=>{
+      let csv = "Date,Time,Asset,Amount,Result,Payout,Note,Session,Emotion,Checklist,PL\n";
+      trades.forEach(t => csv += `${t.date},${t.time},${t.asset},${t.amount},${t.result},${t.payout},${t.note},${t.session},${t.emotion},${t.checklist},${computePL(t).toFixed(2)}\n`);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv])); a.download='journal.csv'; a.click();
+    });
+    document.getElementById('importBtn').addEventListener('click', ()=> document.getElementById('importFile').click());
+    document.getElementById('importFile').addEventListener('change', e=> {
+      const f = e.target.files[0]; if(!f) return;
+      const r = new FileReader(); r.onload = ev => { try { const data = JSON.parse(ev.target.result); if(data.trades) { trades = data.trades; currentBalance = data.currentBalance; dailyTargetPercent = data.dailyTargetPercent; renderAll(); } } catch(ex){} }; r.readAsText(f);
+    });
+    document.getElementById('clearFilterBtn').addEventListener('click', ()=>{
+      document.getElementById('filterAsset').value=''; document.getElementById('filterDate').value=''; renderTable();
+    });
+    document.getElementById('filterAsset').addEventListener('input', renderTable);
+    document.getElementById('filterDate').addEventListener('change', renderTable);
+    riskPercentInput.addEventListener('input', updatePositionSuggestion);
+    tradeAmountInput.addEventListener('input', updatePositionSuggestion);
+    
+    // Tabs
+    document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
+      t.classList.add('active'); document.getElementById(t.dataset.tab).classList.add('active');
+      if(t.dataset.tab==='equity') updateEquityChart();
+    }));
+    
+    // Summary period
+    document.getElementById('summaryPeriod').addEventListener('change', function(){
+      const period = this.value;
+      let filtered; const now = new Date();
+      if(period==='week') { const start = new Date(now); start.setDate(now.getDate()-7); filtered = trades.filter(t => new Date(t.date) >= start); }
+      else { filtered = trades.filter(t => t.date.startsWith(now.toISOString().slice(0,7))); }
+      let pl=0, wins=0; filtered.forEach(t=>{pl+=computePL(t); if(t.result==='win') wins++;});
+      document.getElementById('summaryDisplay').innerHTML = `Trades: ${filtered.length} | P/L: $${pl.toFixed(2)} | WinRate: ${filtered.length?(wins/filtered.length*100).toFixed(1):0}%`;
+    });
+    document.getElementById('summaryPeriod').dispatchEvent(new Event('change'));
+  })();
+</script>
+</body>
+</html>
